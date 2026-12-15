@@ -203,8 +203,8 @@ class Http:
             if exc.code in (301, 302, 303, 307, 308):
                 where = exc.headers.get("Location") or "another address"
                 raise McpError(f"the server redirected (HTTP {exc.code}) to {where}; redirects are not followed, "
-                               "because the configured headers are for this address only. Set the server's "
-                               "url to that address") from None
+                               "because the configured headers are for this address only. Check the complete "
+                               "endpoint with the service provider before changing the server's url") from None
             detail = exc.read().decode("utf-8", "replace")[:500].strip()
             raise McpError(f"the server answered HTTP {exc.code}" + (f": {detail}" if detail else "")) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:

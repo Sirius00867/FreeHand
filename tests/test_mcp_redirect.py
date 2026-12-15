@@ -60,3 +60,30 @@ def test_a_redirect_is_reported_and_its_target_never_receives_the_credentials(st
             server.shutdown()
             server.server_close()
     assert seen == []
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_relative_location_is_reported_as_given_and_not_offered_as_a_url(status):
+    class Origin(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(status)
+            self.send_header("Location", "/service/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    origin = serve(Origin)
+    try:
+        client = mcp.Client("relative", {"url": f"http://127.0.0.1:{origin.server_port}/mcp"}, timeout=2)
+        with pytest.raises(mcp.McpError) as caught:
+            client.request("initialize")
+    finally:
+        origin.shutdown()
+        origin.server_close()
+    message = str(caught.value)
+    assert f"redirected (HTTP {status}) to /service/;" in message
+    assert "Check the complete endpoint with the service provider" in message
+    assert "Set the server's url to that address" not in message
